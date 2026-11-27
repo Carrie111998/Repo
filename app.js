@@ -5,6 +5,51 @@ const BASE44 = 'https://app.base44.com';
 const GITHUB = 'https://api.github.com';
 const STORE_KEY = 'codelift.tokens';
 
+const PLATFORM_KEY = 'codelift.platform';
+const MAX_FILE_BYTES = 50 * 1024 * 1024;
+
+// How each builder officially lets you get your code out. Only Base44 has a token API;
+// the rest are a ZIP the user downloads from the builder and uploads here.
+const PLATFORMS = {
+  base44: { name: 'Base44', mode: 'api' },
+  lovable: {
+    name: 'Lovable', mode: 'upload',
+    steps: ['Open your project in Lovable on a computer.', 'Open the <b>Code</b> editor.', 'Click <b>Download codebase</b> at the bottom of the file list (paid plans).'],
+    tip: 'Lovable also has its own two-way GitHub sync on every plan, which keeps a repo updated automatically.',
+    docs: 'https://docs.lovable.dev/integrations/git-sync-overview',
+  },
+  bolt: {
+    name: 'bolt.new', mode: 'upload',
+    steps: ['Open your project in bolt.new on a computer (downloads don\'t work on phones).', 'Click the <b>project title</b> at the top left.', 'Choose <b>Export → Download</b> to save the ZIP.'],
+    tip: 'bolt.new also has a built-in GitHub integration if you\'d rather sync directly.',
+    docs: 'https://support.bolt.new/building/using-bolt/projects-files',
+  },
+  rocket: {
+    name: 'Rocket.new', mode: 'upload',
+    steps: ['Open your project in Rocket.new in a web browser.', 'Switch to <b>Code view</b>.', 'Click the <b>Download</b> icon at the top right (Pro plan or above). Large projects can take a minute.'],
+    tip: 'Rocket.new can also push to GitHub itself: click the GitHub icon in the toolbar.',
+    docs: 'https://docs.rocket.new/build/editor/code',
+  },
+  floot: {
+    name: 'Floot', mode: 'upload',
+    steps: ['Open your project in Floot in a web browser (the AI assistant can\'t export).', 'Use Floot\'s <b>code export</b> to download the project ZIP. It includes the <code>server.ts</code> and README needed to run it elsewhere.'],
+    tip: 'Floot has no direct GitHub connection, so this is the way to get it into GitHub. Your database is exported separately: Database Settings → Export → Download Database.',
+    docs: 'https://floot.com/docs/faqs/code-data-and-exports',
+  },
+  zite: {
+    name: 'Zite', mode: 'guide',
+    steps: ['Zite\'s app <b>Export</b> gives a JSON file for re-importing into Zite. It isn\'t runnable code, so there\'s nothing useful to upload here.', 'To get your code into GitHub, use Zite\'s own sync: <b>Workspace settings → Source control</b>, and connect a private GitHub repository.', 'After that, every change you make in Zite arrives in that repo as a commit.'],
+    docs: 'https://zite.com/help/whats-new',
+  },
+  framer: {
+    name: 'Framer', mode: 'upload',
+    steps: ['Framer has no built-in code export.', 'In Framer, install the Framer-approved plugin <b>Framer to Code</b>, which exports your <b>published</b> site as HTML, CSS and JavaScript.', 'Download its ZIP and upload it here.'],
+    tip: 'This gives you a static copy of the published site, not editable Framer components.',
+    docs: 'https://www.framer.com/marketplace/plugins/1501/',
+  },
+};
+let platform = 'base44';
+
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -93,15 +138,22 @@ async function exportZip(token, appId) {
 async function readZip(blob) {
   const zip = await JSZip.loadAsync(blob);
   const entries = Object.values(zip.files).filter((f) => !f.dir && !f.name.startsWith('__MACOSX/') && !/(^|\/)\.DS_Store$/.test(f.name));
-  if (!entries.length) throw new Error('The exported ZIP is empty.');
+  if (!entries.length) throw new Error('The ZIP is empty.');
   const tops = new Set(entries.map((f) => f.name.split('/')[0]));
   const strip = tops.size === 1 && entries.every((f) => f.name.includes('/')) ? [...tops][0] + '/' : '';
   const files = [];
+  let skippedDeps = 0;
   for (const f of entries) {
     const path = f.name.slice(strip.length);
     if (!path || path.startsWith('.git/') || path.startsWith('__MACOSX/')) continue;
+    // Installed packages and build caches don't belong in the repo; they're recreated by npm install.
+    if (/(^|\/)(node_modules|\.next|\.turbo|\.cache)\//.test(path)) { skippedDeps++; continue; }
+    const size = f._data && f._data.uncompressedSize;
+    if (size > MAX_FILE_BYTES) { log(`Skipped ${path}: larger than 50 MB.`, 'err'); continue; }
     files.push({ path, base64: await f.async('base64'), unix: f.unixPermissions });
   }
+  if (skippedDeps) log(`Left out ${skippedDeps} installed-package and cache files (node_modules etc.).`);
+  if (!files.length) throw new Error('No files left to upload after leaving out installed packages.');
   return files;
 }
 
@@ -143,7 +195,7 @@ async function ensureRepo(token, repoInput, makePrivate) {
   }
   log(`Creating repository ${owner}/${name}…`);
   try {
-    const repo = await gh(token, 'POST', '/user/repos', { name, private: makePrivate, auto_init: true, description: 'Exported from Base44 with CodeLift' });
+    const repo = await gh(token, 'POST', '/user/repos', { name, private: makePrivate, auto_init: true, description: `Exported from ${PLATFORMS[platform].name} with CodeLift` });
     return { repo, created: true };
   } catch (e) {
     if (e.status === 403) throw new Error("The GitHub token isn't allowed to create repositories. Create the repo on GitHub yourself, or add Administration: Read and write to the token.");
@@ -271,6 +323,12 @@ async function onLoadApps() {
 }
 
 async function fetchExport() {
+  if (PLATFORMS[platform].mode !== 'api') {
+    const file = $('zip-file').files[0];
+    if (!file) throw new Error(`Choose the ZIP you downloaded from ${PLATFORMS[platform].name} first.`);
+    log(`Reading ${file.name} (${(file.size / 1024).toFixed(0)} KB)…`);
+    return { app: { name: file.name.replace(/\.zip$/i, '') }, blob: file };
+  }
   const token = $('b44-token').value.trim();
   if (!token) throw new Error('Paste your Base44 token first.');
   const app = selectedApp();
@@ -325,6 +383,46 @@ async function onGitHub() {
     }
   });
 }
+
+function selectPlatform(key) {
+  if (!PLATFORMS[key]) key = 'base44';
+  platform = key;
+  const p = PLATFORMS[key];
+  for (const btn of $('platforms').children) btn.setAttribute('aria-checked', String(btn.dataset.key === key));
+  $('src-base44').hidden = p.mode !== 'api';
+  $('src-upload').hidden = p.mode === 'api';
+  $('upload-box').hidden = p.mode !== 'upload';
+  $('run-zip').hidden = p.mode !== 'api';
+  $('step-github').hidden = $('step-run').hidden = p.mode === 'guide';
+  if (p.mode !== 'api') {
+    const steps = p.steps.map((s) => `<li>${s}</li>`).join('');
+    $('guide').innerHTML = `<p class="hint">${p.mode === 'upload' ? `Get your code from ${p.name}:` : `${p.name} works differently:`}</p><ol>${steps}</ol>`
+      + (p.tip ? `<p class="tip">${p.tip}</p>` : '')
+      + `<p class="tip"><a href="${p.docs}" target="_blank" rel="noopener">${p.name}'s instructions</a></p>`;
+  }
+  const msg = $('commit-msg');
+  if (msg.dataset.auto) msg.value = `Export from ${p.name}`;
+  try { localStorage.setItem(PLATFORM_KEY, key); } catch (_) { /* storage unavailable */ }
+}
+
+for (const [key, p] of Object.entries(PLATFORMS)) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.dataset.key = key;
+  btn.setAttribute('role', 'radio');
+  btn.textContent = p.name;
+  btn.addEventListener('click', () => selectPlatform(key));
+  $('platforms').appendChild(btn);
+}
+$('commit-msg').addEventListener('input', (e) => { delete e.target.dataset.auto; });
+$('zip-file').addEventListener('change', () => {
+  const file = $('zip-file').files[0];
+  $('zip-status').textContent = file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB` : '';
+  if (file && !$('gh-repo').value) $('gh-repo').value = slug(file.name.replace(/\.zip$/i, ''));
+});
+let savedPlatform = 'base44';
+try { savedPlatform = localStorage.getItem(PLATFORM_KEY) || 'base44'; } catch (_) { /* storage unavailable */ }
+selectPlatform(savedPlatform);
 
 $('b44-load').addEventListener('click', onLoadApps);
 $('run-zip').addEventListener('click', onZip);

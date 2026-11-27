@@ -80,6 +80,14 @@ button {
 button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 button:disabled { opacity: .55; cursor: not-allowed; }
 .status { color: var(--muted); font-size: .9rem; }
+.platforms { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.platforms button { padding: 10px 8px; text-align: center; }
+.platforms button[aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+.guide { font-size: .93rem; }
+.guide ol { margin: 6px 0 10px; padding-left: 20px; }
+.guide .tip { color: var(--muted); font-size: .88rem; margin: 6px 0; }
+input[type=file] { width: 100%; font: inherit; color: var(--text); margin-top: 2px; }
+[hidden] { display: none !important; }
 .log { margin: 14px 0 0; padding-left: 20px; font-size: .92rem; }
 .log li { margin: 2px 0; overflow-wrap: anywhere; }
 .log .ok { color: var(--ok); }

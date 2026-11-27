@@ -11,21 +11,34 @@
 <body>
   <header class="top">
     <h1>CodeLift</h1>
-    <p class="lede">Copy your Base44 app's source code into your own GitHub repository. Everything runs in this browser tab: your tokens go only to Base44 and GitHub, never to a CodeLift server.</p>
+    <p class="lede">Copy your AI-built app's source code into your own GitHub repository. Everything runs in this browser tab: your tokens and files go only to the builder and GitHub, never to a CodeLift server.</p>
   </header>
 
   <main>
-    <section class="card" id="step-base44">
-      <h2><span class="num">1</span> Connect Base44</h2>
-      <p class="hint">In Base44, open your workspace <b>Settings → Secrets → Personal access tokens</b> and create a token. <b>Read-only</b> is enough.</p>
-      <label for="b44-token">Base44 personal access token</label>
-      <input id="b44-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste token">
-      <div class="row">
-        <button id="b44-load" type="button">Load my apps</button>
-        <span class="status" id="b44-status" role="status"></span>
+    <section class="card" id="step-source">
+      <h2><span class="num">1</span> Where is your app built?</h2>
+      <div class="platforms" id="platforms" role="radiogroup" aria-label="App builder"></div>
+
+      <div id="src-base44">
+        <p class="hint">In Base44, open your workspace <b>Settings → Secrets → Personal access tokens</b> and create a token. <b>Read-only</b> is enough.</p>
+        <label for="b44-token">Base44 personal access token</label>
+        <input id="b44-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste token">
+        <div class="row">
+          <button id="b44-load" type="button">Load my apps</button>
+          <span class="status" id="b44-status" role="status"></span>
+        </div>
+        <label for="b44-app">App</label>
+        <select id="b44-app" disabled><option value="">Load your apps first</option></select>
       </div>
-      <label for="b44-app">App</label>
-      <select id="b44-app" disabled><option value="">Load your apps first</option></select>
+
+      <div id="src-upload" hidden>
+        <div class="guide" id="guide"></div>
+        <div id="upload-box">
+          <label for="zip-file">Your project ZIP</label>
+          <input id="zip-file" type="file" accept=".zip,application/zip">
+          <span class="status" id="zip-status" role="status"></span>
+        </div>
+      </div>
     </section>
 
     <section class="card" id="step-github">
@@ -50,7 +63,7 @@
     <section class="card" id="step-run">
       <h2><span class="num">3</span> Export</h2>
       <label for="commit-msg">Commit message</label>
-      <input id="commit-msg" type="text" value="Export from Base44">
+      <input id="commit-msg" type="text" value="Export from Base44" data-auto="1">
       <label class="check"><input id="remember" type="checkbox"> Remember my tokens on this device (stored unencrypted in this browser)</label>
       <div class="row">
         <button id="run-github" type="button" class="primary">Push to GitHub</button>
@@ -60,7 +73,7 @@
     </section>
   </main>
 
-  <footer>CodeLift is independent and not affiliated with Base44 or GitHub. Your app's data, secrets and users stay in Base44: only source code is exported.</footer>
+  <footer>CodeLift is independent and not affiliated with Base44, Lovable, bolt.new, Rocket.new, Floot, Zite, Framer or GitHub. It never asks for your builder passwords or login cookies. Only source code is exported: your app's data, secrets and users stay with the builder.</footer>
 
   <script src="app.js"></script>
 </body>
