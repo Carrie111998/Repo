@@ -16,6 +16,7 @@ Copy an AI-built app's source code into your own GitHub repository, straight fro
 | Zite | Not supported: Zite's export is a JSON file, not runnable code. CodeLift shows how to use Zite's own **Source control** GitHub sync instead. |
 
 Uploaded ZIPs have `node_modules` and build caches left out, and files over 50 MB are skipped.
+
 - **One clean commit.** Every export lands as a single commit (blobs → tree → commit → ref through GitHub's Git Data API). If the code hasn't changed, nothing is committed.
 - **ZIP backup.** Or just download the source as a ZIP.
 
@@ -27,7 +28,7 @@ Uploaded ZIPs have `node_modules` and build caches left out, and files over 50 M
 
 By default the repo is made to match the export exactly, so files that aren't in the export are removed in the new commit. Tick **Keep files already in the repo…** to keep them instead.
 
-Only source code is exported. Your app's data, secrets and users stay in Base44.
+Only source code is exported. Your app's data, secrets and users stay with the builder.
 
 ## Run locally
 
