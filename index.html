@@ -2,79 +2,29 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>CodeLift</title>
-  <meta name="description" content="Copy your Base44 app's source code into your own GitHub repository, straight from your browser.">
-  <link rel="stylesheet" href="style.css">
+  <meta name="description" content="Copy your AI-built app's source code from Base44, Lovable, bolt.new, Rocket.new, Floot or Framer into your own GitHub repository, straight from your browser.">
+  <meta name="theme-color" content="#2f5bea">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5bea'/%3E%3Cpath d='M16 23V9m0 0-6 6m6-6 6 6' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script>try { var t = localStorage.getItem('codelift.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 </head>
 <body>
-  <header class="top">
-    <h1>CodeLift</h1>
-    <p class="lede">Copy your AI-built app's source code into your own GitHub repository. Everything runs in this browser tab: your tokens and files go only to the builder and GitHub, never to a CodeLift server.</p>
+  <header class="topbar">
+    <a class="brand" href="#/" aria-label="CodeLift home">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></span>
+      <span>CodeLift</span>
+    </a>
+    <nav class="sidenav" aria-label="Main"></nav>
+    <button class="icon-btn" id="theme-btn" type="button" aria-label="Switch theme" title="Switch theme"></button>
   </header>
 
-  <main>
-    <section class="card" id="step-source">
-      <h2><span class="num">1</span> Where is your app built?</h2>
-      <div class="platforms" id="platforms" role="radiogroup" aria-label="App builder"></div>
+  <main id="view" tabindex="-1"></main>
 
-      <div id="src-base44">
-        <p class="hint">In Base44, open your workspace <b>Settings → Secrets → Personal access tokens</b> and create a token. <b>Read-only</b> is enough.</p>
-        <label for="b44-token">Base44 personal access token</label>
-        <input id="b44-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste token">
-        <div class="row">
-          <button id="b44-load" type="button">Load my apps</button>
-          <span class="status" id="b44-status" role="status"></span>
-        </div>
-        <label for="b44-app">App</label>
-        <select id="b44-app" disabled><option value="">Load your apps first</option></select>
-      </div>
+  <nav class="bottomnav" aria-label="Main"></nav>
 
-      <div id="src-upload" hidden>
-        <div class="guide" id="guide"></div>
-        <div id="upload-box">
-          <label for="zip-file">Your project ZIP</label>
-          <input id="zip-file" type="file" accept=".zip,application/zip">
-          <span class="status" id="zip-status" role="status"></span>
-        </div>
-      </div>
-    </section>
-
-    <section class="card" id="step-github">
-      <h2><span class="num">2</span> Choose a GitHub repository</h2>
-      <p class="hint">Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> with <b>Contents: Read and write</b> (add <b>Administration: Read and write</b> if CodeLift should create new repos for you).</p>
-      <label for="gh-token">GitHub token</label>
-      <input id="gh-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
-      <div class="grid2">
-        <div>
-          <label for="gh-repo">Repository name</label>
-          <input id="gh-repo" type="text" spellcheck="false" placeholder="my-app or owner/my-app">
-        </div>
-        <div>
-          <label for="gh-branch">Branch</label>
-          <input id="gh-branch" type="text" spellcheck="false" value="main">
-        </div>
-      </div>
-      <label class="check"><input id="gh-private" type="checkbox" checked> Make it private if it has to be created</label>
-      <label class="check"><input id="gh-keep" type="checkbox"> Keep files already in the repo that aren't in the export</label>
-    </section>
-
-    <section class="card" id="step-run">
-      <h2><span class="num">3</span> Export</h2>
-      <label for="commit-msg">Commit message</label>
-      <input id="commit-msg" type="text" value="Export from Base44" data-auto="1">
-      <label class="check"><input id="remember" type="checkbox"> Remember my tokens on this device (stored unencrypted in this browser)</label>
-      <div class="row">
-        <button id="run-github" type="button" class="primary">Push to GitHub</button>
-        <button id="run-zip" type="button">Download ZIP only</button>
-      </div>
-      <ol class="log" id="log" aria-live="polite"></ol>
-    </section>
-  </main>
-
-  <footer>CodeLift is independent and not affiliated with Base44, Lovable, bolt.new, Rocket.new, Floot, Zite, Framer or GitHub. It never asks for your builder passwords or login cookies. Only source code is exported: your app's data, secrets and users stay with the builder.</footer>
-
-  <script src="app.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,16 @@
+{
+  "name": "codelift",
+  "version": "1.0.0",
+  "description": "Copy AI-built apps (Base44, Lovable, bolt.new, Rocket.new, Floot, Framer) into your own GitHub repository.",
+  "private": true,
+  "type": "module",
+  "bin": { "codelift": "cli/codelift.js" },
+  "scripts": {
+    "cli": "bun cli/codelift.js"
+  },
+  "dependencies": {
+    "jszip": "3.10.1"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

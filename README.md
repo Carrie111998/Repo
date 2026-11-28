@@ -19,20 +19,50 @@ Uploaded ZIPs have `node_modules` and build caches left out, and files over 50 M
 
 - **One clean commit.** Every export lands as a single commit (blobs → tree → commit → ref through GitHub's Git Data API). If the code hasn't changed, nothing is committed.
 - **ZIP backup.** Or just download the source as a ZIP.
+- **Web app and CLI.** Same engine in the browser and in the terminal (`bun run cli`).
 
-## How to use
+## The web app
 
-1. **Base44 token** (Base44 only): in your workspace go to **Settings → Secrets → Personal access tokens → Create access token**. **Read-only** is enough.
-2. **GitHub token:** create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with **Contents: Read and write**. Add **Administration: Read and write** if CodeLift should create new repos for you.
-3. Open the app and pick your builder. For Base44, click **Load my apps** and pick an app; for the others, follow the steps shown and upload your ZIP. Enter a repo name, then click **Push to GitHub**.
+Open it, and use the bottom bar (or top bar on a computer):
+
+- **Dashboard**: your connections, stats and recent exports.
+- **Export**: pick a builder, choose the app or upload its ZIP, pick a repo, push.
+- **Repos**: your GitHub repositories (CodeLift ones are tagged) and your push history.
+- **Guides**: step-by-step guides for each builder, tokens, security and the CLI.
+- **Settings**: *General & theme* (theme, default branch, commit message, private repos, remember tokens, forget everything) and *GitHub & builders* (connect GitHub and Base44 with tokens; how the other builders work).
+
+1. **GitHub token:** create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with **Contents: Read and write**. Add **Administration: Read and write** if CodeLift should create new repos for you.
+2. **Base44 token** (Base44 only): in your workspace go to **Settings → Secrets → Personal access tokens → Create access token**. **Read-only** is enough.
+3. Paste them in **Settings → GitHub & builders**, then go to **Export**.
 
 By default the repo is made to match the export exactly, so files that aren't in the export are removed in the new commit. Tick **Keep files already in the repo…** to keep them instead.
 
-Only source code is exported. Your app's data, secrets and users stay with the builder.
+Only source code is exported. Your app's data, secrets and users stay with the builder. Tokens are forgotten when you close the tab unless you turn on **Remember my tokens on this device**.
 
-## Run locally
+## Command line (`bun run cli`)
 
-Any static file server works:
+The CLI uses the same engine as the web app (`js/core.js`).
+
+```sh
+bun install
+export GITHUB_TOKEN=github_pat_...
+export BASE44_TOKEN=...            # Base44 only
+
+bun run cli apps                                       # list your Base44 apps
+bun run cli export --app <id> --out my-app.zip         # save a Base44 app as a ZIP
+bun run cli push --app <id> --repo my-app              # export from Base44 and push
+bun run cli push --zip project.zip --builder lovable --repo my-app
+bun run cli builders                                   # how each builder exports
+bun run cli help
+```
+
+Push options: `--repo <name|owner/name>`, `--branch <name>` (default `main`), `--public` (default private), `--keep`, `--message "<text>"`.
+
+Node 18+ works too: `npm install`, then `node cli/codelift.js <command>`.
+
+## Run the web app locally
+
+Any static file server works (it uses ES modules, so opening the file directly won't):
 
 ```sh
 python3 -m http.server 8000
@@ -48,6 +78,9 @@ python3 -m http.server 8000
 
 | File | What it does |
 | --- | --- |
-| `index.html` | The page |
-| `style.css` | Styles, including light and dark themes |
-| `app.js` | Base44 export, ZIP reading (JSZip) and the GitHub commit pipeline |
+| `index.html` | App shell: top bar, bottom navigation |
+| `css/style.css` | Styles, light and dark themes |
+| `js/core.js` | Shared engine: Base44 export, ZIP reading, GitHub commit pipeline, builder info |
+| `js/app.js` | Web app views: dashboard, export, repos, guides, settings |
+| `js/guides.js` | Guide articles |
+| `cli/codelift.js` | Command-line tool |
