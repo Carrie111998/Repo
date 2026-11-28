@@ -63,7 +63,7 @@ Node 18+ works too: `npm install`, then `node cli/codelift.js <command>`.
 
 The Android app is the same web app packaged with [Capacitor](https://capacitorjs.com). Download the APK from the web app's **Settings** page, or from `downloads/CodeLift.apk` in this repo, and open it on your phone. Android will ask you to allow installing apps from your browser or file manager the first time.
 
-In the app, **Download ZIP only** is hidden (Android's in-app browser can't save files that way); pushing to GitHub works the same as on the web.
+In the app, **Download ZIP only** (Base44) saves the ZIP to your phone's **Documents/CodeLift** folder and offers a share button to send it to Drive, Files or another app. Pushing to GitHub works the same as on the web.
 
 Build it yourself (needs JDK 21 and the Android SDK with platform 35):
 

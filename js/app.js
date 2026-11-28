@@ -215,7 +215,7 @@ function selectPlatform(key) {
     });
   }
   $('#dest').hidden = p.mode === 'guide';
-  $('#run-zip').hidden = p.mode !== 'api' || isNativeApp;
+  $('#run-zip').hidden = p.mode !== 'api';
   const msg = $('#commit-msg');
   if (!msg.dataset.edited) msg.value = settings.template.replace('{builder}', p.name);
 }
@@ -275,9 +275,42 @@ async function run(fn) {
   try { await fn(); } catch (e) { log(e.message || String(e), 'err'); } finally { setBusy(false); }
 }
 
+function toBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+// In the Android app: save into the phone's Documents/CodeLift folder, then offer the share sheet.
+async function saveZipInApp(app, data) {
+  const { Filesystem, Share } = window.Capacitor.Plugins;
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+  const name = `${core.slug(app)}-${stamp}.zip`;
+  const base64 = toBase64(data);
+  let uri, where;
+  try {
+    ({ uri } = await Filesystem.writeFile({ path: `CodeLift/${name}`, data: base64, directory: 'DOCUMENTS', recursive: true }));
+    where = `Documents/CodeLift/${name}`;
+  } catch (_) {
+    // Older Android versions can refuse shared folders: keep it in the app and let the user share it out.
+    ({ uri } = await Filesystem.writeFile({ path: name, data: base64, directory: 'CACHE' }));
+    where = '';
+  }
+  const li = log(where ? `Saved to ${where} on your phone. ` : 'ZIP ready. ', 'ok');
+  if (Share) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn small'; btn.textContent = where ? 'Share or save elsewhere' : 'Save or share the ZIP';
+    btn.addEventListener('click', () => Share.share({ title: name, files: [uri], dialogTitle: 'Save or share the ZIP' }).catch(() => {}));
+    li.appendChild(btn);
+    if (!where) btn.click();
+  }
+}
+
 function onZipOnly() {
   run(async () => {
     const { app, data } = await getSource();
+    if (isNativeApp) return saveZipInApp(app, data);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([data], { type: 'application/zip' }));
     a.download = core.slug(app) + '.zip';
