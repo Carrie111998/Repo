@@ -1,19 +1,19 @@
 // CodeLift web app: hash-routed views over the shared core.
 import * as core from './core.js';
 import { PLATFORMS } from './core.js';
-import { GUIDES, CATEGORIES } from './guides.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const view = $('#view');
+// True inside the Android app (Capacitor), where browser file downloads aren't available.
+const isNativeApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 
 // ---------- icons ----------
 const ICONS = {
   home: '<path d="M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   upload: '<path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
   repo: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
-  book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
@@ -78,7 +78,7 @@ $('#theme-btn').addEventListener('click', () => {
 });
 
 // ---------- navigation ----------
-const NAV = [['#/', 'Dashboard', 'home'], ['#/export', 'Export', 'upload'], ['#/repos', 'Repos', 'repo'], ['#/guides', 'Guides', 'book'], ['#/settings', 'Settings', 'gear']];
+const NAV = [['#/', 'Dashboard', 'home'], ['#/export', 'Export', 'upload'], ['#/repos', 'Repos', 'repo'], ['#/settings', 'Settings', 'gear']];
 $('.sidenav').innerHTML = NAV.map(([h, l]) => `<a href="${h}">${l}</a>`).join('');
 $('.bottomnav').innerHTML = NAV.map(([h, l, i]) => `<a href="${h}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[i]}</svg>${l}</a>`).join('');
 
@@ -89,7 +89,7 @@ function route() {
   for (const a of $$('.sidenav a, .bottomnav a')) {
     if (a.getAttribute('href') === top) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
-  const views = { '': dashboard, export: exportView, repos: reposView, guides: guidesView, settings: settingsView };
+  const views = { '': dashboard, export: exportView, repos: reposView, settings: settingsView };
   (views[page] || dashboard)(decodeURIComponent(sub));
   window.scrollTo(0, 0);
 }
@@ -215,7 +215,7 @@ function selectPlatform(key) {
     });
   }
   $('#dest').hidden = p.mode === 'guide';
-  $('#run-zip').hidden = p.mode !== 'api';
+  $('#run-zip').hidden = p.mode !== 'api' || isNativeApp;
   const msg = $('#commit-msg');
   if (!msg.dataset.edited) msg.value = settings.template.replace('{builder}', p.name);
 }
@@ -347,62 +347,6 @@ function reposView(sub) {
   }).catch((e) => { if ($('#repo-list')) $('#repo-list').innerHTML = `<li class="err">${esc(e.message)}</li>`; });
 }
 
-// ---------- Guides ----------
-let guideFilter = { q: '', cat: '' };
-function guidesView(slug) {
-  if (slug) return articleView(slug);
-  const used = [...new Set(GUIDES.map((g) => g.category))];
-  view.innerHTML = `
-    <p class="eyebrow">Guides</p>
-    <h1>Get your code out of every builder</h1>
-    <p class="lede">Step-by-step guides that use each builder's official route. No passwords, no cookies.</p>
-    <input type="search" id="g-q" placeholder="Search guides" aria-label="Search guides" value="${esc(guideFilter.q)}">
-    <div class="chips" role="group" aria-label="Filter by topic">
-      <button type="button" data-cat="" aria-pressed="${!guideFilter.cat}">All</button>
-      ${used.map((c) => `<button type="button" data-cat="${c}" aria-pressed="${guideFilter.cat === c}">${esc(CATEGORIES[c])}</button>`).join('')}
-    </div>
-    <div id="g-list"></div>`;
-  const draw = () => {
-    const q = guideFilter.q.toLowerCase();
-    const rows = GUIDES.filter((g) => (!guideFilter.cat || g.category === guideFilter.cat)
-      && (!q || (g.title + ' ' + g.summary.replace(/<[^>]+>/g, '')).toLowerCase().includes(q)));
-    $('#g-list').innerHTML = rows.length ? rows.map(guideCard).join('') : '<p class="empty">No guides match.</p>';
-  };
-  $('#g-q').addEventListener('input', (e) => { guideFilter.q = e.target.value; draw(); });
-  for (const b of $$('.chips button')) b.addEventListener('click', () => {
-    guideFilter.cat = b.dataset.cat;
-    for (const x of $$('.chips button')) x.setAttribute('aria-pressed', String(x === b));
-    draw();
-  });
-  draw();
-}
-const guideCard = (g) => `<a class="card guide-card" href="#/guides/${g.slug}">
-  <div class="meta"><span class="pill accent">${esc(CATEGORIES[g.category])}</span><span class="pill">${g.level}</span><span class="pill">${g.minutes} min read</span></div>
-  <h3>${esc(g.title)}</h3><p>${g.summary.replace(/<[^>]+>/g, '')}</p></a>`;
-
-function articleView(slug) {
-  const g = GUIDES.find((x) => x.slug === slug);
-  if (!g) { view.innerHTML = '<h1>Guide not found</h1><p><a href="#/guides">Back to guides</a></p>'; return; }
-  const related = GUIDES.filter((x) => x.slug !== g.slug && (x.category === g.category || x.category === 'security' || x.category === 'github')).slice(0, 3);
-  view.innerHTML = `
-    <article class="article">
-      <div class="crumbs"><a href="#/guides">Guides</a> › ${esc(CATEGORIES[g.category])}</div>
-      <div class="guide-card"><div class="meta"><span class="pill accent">${esc(CATEGORIES[g.category])}</span><span class="pill">${g.level}</span><span class="pill">${g.minutes} min read</span><span class="pill">Updated ${g.updated}</span></div></div>
-      <h1>${esc(g.title)}</h1>
-      <div class="answer"><b>Short answer</b>${g.summary}</div>
-      ${g.sections.map((s) => `
-        <h2>${esc(s.h)}</h2>
-        ${(s.p || []).map((t) => `<p>${t}</p>`).join('')}
-        ${s.code ? `<pre><code>${esc(s.code)}</code></pre>` : ''}
-        ${s.steps ? `<ol class="steps">${s.steps.map((t) => `<li>${t}</li>`).join('')}</ol>` : ''}
-        ${s.tip ? `<div class="callout tip"><b>Tip:</b> ${s.tip}</div>` : ''}
-        ${s.warn ? `<div class="callout warn"><ul>${s.warn.map((t) => `<li>${t}</li>`).join('')}</ul></div>` : ''}`).join('')}
-      ${g.faq.length ? `<h2>Questions</h2><div class="faq">${g.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join('')}</div>` : ''}
-      <div class="card hero" style="margin-top:22px"><h2>Ready to export?</h2><p>It takes about a minute.</p><a class="btn" href="#/export">${icon('upload')} Start an export</a></div>
-      ${related.length ? `<h2>Related guides</h2>${related.map(guideCard).join('')}` : ''}
-    </article>`;
-}
-
 // ---------- Settings ----------
 function settingsView(sub) {
   const tab = sub === 'connections' ? 'connections' : 'general';
@@ -434,6 +378,11 @@ function generalSettings() {
       <label class="check"><input id="s-remember" type="checkbox" ${settings.remember ? 'checked' : ''}> Remember my tokens on this device</label>
       <p class="hint small">Off: tokens are forgotten when you close this tab. On: they stay in this browser, unencrypted, until you disconnect. Only turn this on for your own device.</p>
     </section>
+    ${isNativeApp ? '' : `<section class="card">
+      <h2>Android app</h2>
+      <p class="hint">Install CodeLift on your Android phone. After downloading, open the file and allow installing from your browser if Android asks.</p>
+      <a class="btn primary" href="downloads/CodeLift.apk" download>Download the APK</a>
+    </section>`}
     <section class="card">
       <h2>Danger zone</h2>
       <p class="hint">Removes your tokens, connections, history and settings from this browser. Your GitHub repositories aren't touched.</p>
@@ -466,7 +415,7 @@ function connectionSettings() {
         <div class="row"><button class="btn" id="gh-verify" type="button">Verify again</button><button class="btn danger" id="gh-off" type="button">Disconnect</button></div>`
       : `
         <label for="gh-token">Fine-grained personal access token</label>${secretInput('gh-token', 'github_pat_…')}
-        <p class="hint small" style="margin-top:6px">Needs <b>Contents: Read and write</b>, plus <b>Administration: Read and write</b> to create repos. <a href="#/guides/github-token">How to create one</a></p>
+        <p class="hint small" style="margin-top:6px">Needs <b>Contents: Read and write</b>, plus <b>Administration: Read and write</b> to create repos. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create one on GitHub</a></p>
         <button class="btn primary block" id="gh-on" type="button">Connect GitHub</button>`}
       <p class="small" id="gh-msg" role="status"></p>
     </section>
@@ -493,7 +442,7 @@ function connectionSettings() {
       <details class="how"><summary>How it works</summary><div class="guide"><ol>${p.steps.map((s) => `<li>${s}</li>`).join('')}</ol>${p.tip ? `<p class="tip">${p.tip}</p>` : ''}<p class="tip"><a href="${p.docs}" target="_blank" rel="noopener">${esc(p.name)}'s instructions</a></p></div></details>
     </section>`).join('')}
 
-    <div class="card trust">${icon('shield')}<div>CodeLift never asks for your builder passwords or login cookies. Those give full control of your account. <a href="#/guides/never-share-cookies">Why that matters</a></div></div>`;
+    <div class="card trust">${icon('shield')}<div>CodeLift never asks for your builder passwords or login cookies. Those give full control of your account, so only tokens you can limit and delete are used.</div></div>`;
 
   for (const b of $$('[data-reveal]')) b.addEventListener('click', () => { const i = $('#' + b.dataset.reveal); i.type = i.type === 'password' ? 'text' : 'password'; });
   const msg = (id, text, ok) => { const el = $(id); el.textContent = text; el.style.color = ok ? 'var(--ok)' : 'var(--err)'; };

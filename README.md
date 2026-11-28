@@ -19,16 +19,15 @@ Uploaded ZIPs have `node_modules` and build caches left out, and files over 50 M
 
 - **One clean commit.** Every export lands as a single commit (blobs → tree → commit → ref through GitHub's Git Data API). If the code hasn't changed, nothing is committed.
 - **ZIP backup.** Or just download the source as a ZIP.
-- **Web app and CLI.** Same engine in the browser and in the terminal (`bun run cli`).
+- **Web, Android and CLI.** Same engine in the browser, the Android app and the terminal (`bun run cli`).
 
 ## The web app
 
-Open it, and use the bottom bar (or top bar on a computer):
+Open it (or install the Android app), and use the bottom bar (or top bar on a computer):
 
 - **Dashboard**: your connections, stats and recent exports.
 - **Export**: pick a builder, choose the app or upload its ZIP, pick a repo, push.
 - **Repos**: your GitHub repositories (CodeLift ones are tagged) and your push history.
-- **Guides**: step-by-step guides for each builder, tokens, security and the CLI.
 - **Settings**: *General & theme* (theme, default branch, commit message, private repos, remember tokens, forget everything) and *GitHub & builders* (connect GitHub and Base44 with tokens; how the other builders work).
 
 1. **GitHub token:** create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with **Contents: Read and write**. Add **Administration: Read and write** if CodeLift should create new repos for you.
@@ -60,6 +59,25 @@ Push options: `--repo <name|owner/name>`, `--branch <name>` (default `main`), `-
 
 Node 18+ works too: `npm install`, then `node cli/codelift.js <command>`.
 
+## Android app
+
+The Android app is the same web app packaged with [Capacitor](https://capacitorjs.com). Download the APK from the web app's **Settings** page, or from `downloads/CodeLift.apk` in this repo, and open it on your phone. Android will ask you to allow installing apps from your browser or file manager the first time.
+
+In the app, **Download ZIP only** is hidden (Android's in-app browser can't save files that way); pushing to GitHub works the same as on the web.
+
+Build it yourself (needs JDK 21 and the Android SDK with platform 35):
+
+```sh
+bun install
+export ANDROID_HOME=/path/to/android-sdk
+bun run android:apk
+# APK: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+`bun run android:sync` copies the web files (`index.html`, `css/`, `js/`) into the Android project. Run it after changing the web app, then rebuild.
+
+The APK is a debug-signed build for personal use. An APK built on a different machine has a different signature, so uninstall the old app before installing it.
+
 ## Run the web app locally
 
 Any static file server works (it uses ES modules, so opening the file directly won't):
@@ -81,6 +99,7 @@ python3 -m http.server 8000
 | `index.html` | App shell: top bar, bottom navigation |
 | `css/style.css` | Styles, light and dark themes |
 | `js/core.js` | Shared engine: Base44 export, ZIP reading, GitHub commit pipeline, builder info |
-| `js/app.js` | Web app views: dashboard, export, repos, guides, settings |
-| `js/guides.js` | Guide articles |
+| `js/app.js` | Web app views: dashboard, export, repos, settings |
+| `js/vendor/jszip.min.js` | JSZip 3.10.1 (MIT), bundled so the app works without a CDN |
+| `capacitor.config.json`, `android/` | Android app (Capacitor) |
 | `cli/codelift.js` | Command-line tool |

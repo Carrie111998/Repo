@@ -4,13 +4,25 @@
   "description": "Copy AI-built apps (Base44, Lovable, bolt.new, Rocket.new, Floot, Framer) into your own GitHub repository.",
   "private": true,
   "type": "module",
-  "bin": { "codelift": "cli/codelift.js" },
+  "bin": {
+    "codelift": "cli/codelift.js"
+  },
   "scripts": {
-    "cli": "bun cli/codelift.js"
+    "cli": "bun cli/codelift.js",
+    "build:web": "rm -rf www && mkdir www && cp -r index.html css js www/",
+    "android:sync": "bun run build:web && bunx cap sync android",
+    "android:apk": "bun run android:sync && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
     "jszip": "3.10.1"
   },
-  "engines": { "node": ">=18" },
-  "license": "MIT"
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
 }
